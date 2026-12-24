@@ -250,7 +250,7 @@
         </div>
         <div class="form-group">
           <label>İşlem Tutarı ($)</label>
-          <input type="number" id="inpAmount" class="form-control" placeholder="0.00">
+          <input type="number" id="inpAmount" class="form-control" placeholder="0.00" oninput="updatePnlPreview()">
         </div>
         <div class="form-group">
           <label>Ekleme Yapıldı mı?</label>
@@ -261,7 +261,8 @@
         </div>
         <div class="form-group">
           <label>ROI / Kâr-Zarar Yüzdesi (%)</label>
-          <input type="number" id="inpRoi" class="form-control" placeholder="Örn: 8.74 veya -30" step="0.01">
+          <input type="number" id="inpRoi" class="form-control" placeholder="Örn: 8.74 veya -30" step="0.01" oninput="updatePnlPreview()">
+          <div id="pnlPreview" style="margin-top:6px; font-size:0.85rem; font-weight:700; color:var(--text-muted);">Tahmini Kar/Zarar: $0.00</div>
           <div class="presets">
             <button class="preset-btn" onclick="setRoi(7)">%7 TP</button>
             <button class="preset-btn" onclick="setRoi(10)">%10 TP</button>
@@ -770,6 +771,40 @@
           console.error("Sheets Çekim Hatası:", err);
           alert("Sheets verileri çekilirken bir hata oluştu.");
         });
+    }
+    function updatePnlPreview() {
+      const amount = parseFloat(document.getElementById('inpAmount').value) || 0;
+      const roi = parseFloat(document.getElementById('inpRoi').value);
+      const el = document.getElementById('pnlPreview');
+      if (!el) return;
+
+      if (isNaN(roi) || amount <= 0) {
+        el.textContent = 'Tahmini Kar/Zarar: $0.00';
+        el.style.color = 'var(--text-muted)';
+        return;
+      }
+
+      const pnl = amount * (roi / 100);
+      const sign = pnl >= 0 ? '+' : '';
+      el.textContent = `Tahmini Kar/Zarar: ${sign}$${pnl.toFixed(2)}`;
+      el.style.color = pnl >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+    }
+
+    // Kasa yüzdesi veya hazır butonlara basıldığında da otomatik güncellenmesi için:
+    const _origCalcAmount = typeof calcAmount === 'function' ? calcAmount : null;
+    if (_origCalcAmount) {
+      calcAmount = function() {
+        _origCalcAmount();
+        updatePnlPreview();
+      };
+    }
+
+    const _origSetRoi = typeof setRoi === 'function' ? setRoi : null;
+    if (_origSetRoi) {
+      setRoi = function(val) {
+        _origSetRoi(val);
+        updatePnlPreview();
+      };
     }
   </script>
 </body>
